@@ -184,7 +184,7 @@ const Q=[
 ];
 const FUNC=[["😊","Nada difícil"],["🙂","Algo difícil"],["😕","Muy difícil"],["😣","Extremadamente difícil"]];
 const CHEER={0:["tabla","Empecemos. No hay respuestas buenas ni malas."],3:["pulgar","¡Vas muy bien! Sigue a tu ritmo."],6:["guino","Piensa en las últimas dos semanas."],9:["tabla","Respira profundo. Ahora hablemos de preocupaciones y nervios."],12:["sorpresa","¡Wow, ya casi terminas!"],16:["pulgar","Última pregunta. Gracias por tu sinceridad."]};
-const S={step:"welcome",i:0,ans:Array(16).fill(null),func:null,anon:true,name:"",area:"",phone:"",pref:"WhatsApp",consentAt:null,riskShown:false,code:"",returning:false,apoyo:null};
+const S={step:"welcome",i:0,ans:Array(16).fill(null),func:null,anon:true,name:"",area:"",phone:"",pref:"WhatsApp",consentAt:null,riskShown:false,code:"",returning:false,apoyo:null,vinculo:null};
 const LS="hc_codigo";
 function getStored(){try{return localStorage.getItem(LS)||""}catch(e){return ""}}
 function store(c){try{localStorage.setItem(LS,c)}catch(e){}}
@@ -246,6 +246,11 @@ function consent(){S.step="consent";T({paso:2,etapa:"Consentimiento"});render(`
   </div>
   <label class="check"><input type="checkbox" id="c1"><span>Leí la información y <b>acepto participar</b> de manera voluntaria.</span></label>
   <label class="check"><input type="checkbox" id="c2"><span>Autorizo el tratamiento de los datos que yo decida compartir, para fines de acompañamiento psicológico.</span></label>
+  <h3>¿Perteneces a Corposalud?</h3>
+  <div class="seg">
+    <label><input type="radio" name="vinc" id="v-corpo" value="corpo" ${S.vinculo==="corpo"?"checked":""}><b>🏥 Sí, soy de Corposalud</b><span class="small muted">Colaborador/a, contratista o estudiante en práctica.</span></label>
+    <label><input type="radio" name="vinc" id="v-ext" value="ext" ${S.vinculo==="ext"?"checked":""}><b>🌐 Soy externo/a</b><span class="small muted">No trabajo ni hago prácticas en Corposalud.</span></label>
+  </div>
   <h3>¿Ya te has evaluado antes?</h3>
   <div class="field"><label for="f-code">Tu código de seguimiento (opcional)</label><input id="f-code" placeholder="Ej.: HC-7KQ4" value="${esc(S.code||getStored())}" autocomplete="off" autocapitalize="characters" spellcheck="false"><span class="small muted" id="code-note">${getStored()?"Este celular ya tiene un código guardado. Si no es tuyo, bórralo.":"Si es tu primera vez, déjalo vacío: al final te daremos uno."}</span></div>
   <h3>¿Cómo quieres participar?</h3>
@@ -261,14 +266,14 @@ function consent(){S.step="consent";T({paso:2,etapa:"Consentimiento"});render(`
   </div>
   <p class="small muted" id="anon-note" ${S.anon?"":"hidden"}>Si al final decides escribir por WhatsApp, la psicóloga verá tu número de celular.</p>
   <div class="row"><button class="btn btn-ghost" id="back">Volver</button><button class="btn btn-primary" id="next" disabled>Aceptar y continuar</button></div>`);
-  const upd=()=>{$("#next").disabled=!($("#c1").checked&&$("#c2").checked)};
-  $("#c1").onchange=upd;$("#c2").onchange=upd;
+  const upd=()=>{$("#next").disabled=!($("#c1").checked&&$("#c2").checked&&document.querySelector('input[name=vinc]:checked'))};
+  $("#c1").onchange=upd;$("#c2").onchange=upd;document.querySelectorAll('input[name=vinc]').forEach(r=>r.onchange=upd);upd();
   document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{S.anon=$("#m-anon").checked;$("#fields").hidden=S.anon;$("#anon-note").hidden=!S.anon});
   $("#back").onclick=welcome;
   $("#next").onclick=()=>{const raw=$("#f-code").value.trim(),c=normCode(raw);
     if(raw&&!c){const n=$("#code-note");n.textContent="Revisa el código: debe verse así, HC-7KQ4 (HC, un guion y 4 letras o números).";n.style.color="var(--crit)";$("#f-code").focus();return}
-    S.returning=!!c;S.code=c||newCode();store(S.code);
-    if(!S.anon){S.name=$("#f-name").value.trim();S.area=$("#f-area").value.trim();S.phone=$("#f-phone").value.trim();S.pref=$("#f-pref").value}S.consentAt=now();T({consentimiento:true,modalidad:S.anon?"anon":"datos",codigo:S.code,tipo:S.returning?"re":"pri"});S.i=0;question()};
+    S.returning=!!c;S.code=c||newCode();store(S.code);S.vinculo=document.querySelector('input[name=vinc]:checked').value;
+    if(!S.anon){S.name=$("#f-name").value.trim();S.area=$("#f-area").value.trim();S.phone=$("#f-phone").value.trim();S.pref=$("#f-pref").value}S.consentAt=now();T({consentimiento:true,vinculo:S.vinculo,modalidad:S.anon?"anon":"datos",codigo:S.code,tipo:S.returning?"re":"pri"});S.i=0;question()};
 }
 
 function question(){S.step="q";const i=S.i,total=17;
@@ -324,7 +329,7 @@ function apoyoQ(){render(`
   $("#back").onclick=funcQ;
 }
 function codeLine(){return `🔑 Código de seguimiento: *${S.code}* (${S.returning?"reevaluación":"primera evaluación"})`}
-function who(){return S.anon?"Participante anónimo/a":`${S.name||"Sin nombre"}${S.area?" · "+S.area:""}`}
+function who(){return (S.anon?"Participante anónimo/a":`${S.name||"Sin nombre"}${S.area?" · "+S.area:""}`)+(S.vinculo==="ext"?" (externo/a)":S.vinculo==="corpo"?" (Corposalud)":"")}
 function topSymptoms(){return Q.map((q,i)=>({q,v:S.ans[i]})).filter(x=>x.v>=2).map(x=>`• ${x.q.k} (${OPTS[x.v][1].toLowerCase()})`)}
 function interp(){
   const p=sum("phq"),g=sum("gad"),out=[];
@@ -357,11 +362,11 @@ function urgentMsg(){return [`🚨 *HABLEMOS DE CORAZÓN · ALERTA PRIORITARIA*`
 function sstMsg(){return `Hola, vengo de la página Hablemos de Corazón de Corposalud.
 ¿Quisiera orientación sobre las líneas de ayuda en salud mental de la ARL Colmena?`}
 function routes(psiMsg,psiTitle){
-  const sstOk=!!SST_WA;
+  const sstOk=!!SST_WA,ext=S.vinculo==="ext";
   return `<div class="routes">
   <a class="route route-psi" href="${waLink(psiMsg)}" target="_blank" rel="noopener"><span class="rimg"><img src="${LOGO.psi}" alt="Logo de la psicóloga Erika Patricia Salas González"></span><span class="rlab"><b>${psiTitle}</b><span>${PSI} · WhatsApp con tu resumen</span></span></a>
   <a class="route" href="${GLIA}" target="_blank" rel="noopener"><span class="rimg"><img src="${LOGO.glia}" alt="Logo de GLIA, Plataforma Integral de Atención en Salud Mental"></span><span class="rlab"><b>Plataforma GLIA</b><span>Instituto Departamental de Salud de Nariño</span></span></a>
-  <a class="route${sstOk?"":" off"}" ${sstOk?`href="${waLink(sstMsg(),SST_WA)}" target="_blank" rel="noopener"`:'aria-disabled="true"'}><span class="rimg"><img src="${LOGO.sst}" alt="Logo del Sistema de Gestión de Seguridad y Salud en el Trabajo"></span><span class="rlab"><b>Orientación ARL</b><span>${sstOk?"Líneas de ayuda ARL Colmena con SST":"Próximamente"}</span></span></a>
+  ${ext?"":`<a class="route${sstOk?"":" off"}" ${sstOk?`href="${waLink(sstMsg(),SST_WA)}" target="_blank" rel="noopener"`:'aria-disabled="true"'}><span class="rimg"><img src="${LOGO.sst}" alt="Logo del Sistema de Gestión de Seguridad y Salud en el Trabajo"></span><span class="rlab"><b>Orientación ARL</b><span>${sstOk?"Líneas de ayuda ARL Colmena con SST":"Próximamente"}</span></span></a>`}
   </div>`}
 function waLink(t,n=WA){return `https://wa.me/${n}?text=${encodeURIComponent(t)}`}
 
